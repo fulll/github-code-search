@@ -14,7 +14,7 @@ keyboard- and mouse-driven TUI, fine-grained extract selection, markdown/JSON ou
 
 ## Requirements
 
-- **Bun** ≥ 1.4.4 when running or building from source; compiled binaries do not require Bun
+- **Bun** ≥ 1.5.0 when running or building from source; compiled binaries do not require Bun
 - **GitHub Token** with `repo` and `read:org` scopes
 
 Development uses Bun's built-in `bun fmt` and `bun check`, with no standalone

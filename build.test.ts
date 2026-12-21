@@ -5,6 +5,8 @@ import {
   isWindowsTarget,
   getOutfile,
   getBuildCompileOptions,
+  isNativeTarget,
+  formatBuildLog,
   buildLabel,
   buildCopyrightLine,
   type WindowsMeta,
@@ -221,14 +223,20 @@ const FULL_META: WindowsMeta = {
 };
 
 describe("getBuildCompileOptions", () => {
-  it("returns only outfile for non-windows targets", () => {
+  it("returns outfile and trim (no AOT) for non-windows targets by default", () => {
     const opts = getBuildCompileOptions("linux", "./dist/foo", FULL_META);
-    expect(opts).toEqual({ outfile: "./dist/foo" });
+    expect(opts).toEqual({ outfile: "./dist/foo", aot: false, trim: true });
   });
 
-  it("returns only outfile for darwin", () => {
-    const opts = getBuildCompileOptions("darwin", "./dist/foo", FULL_META);
-    expect(opts).toEqual({ outfile: "./dist/foo" });
+  it("enables aot when requested for darwin", () => {
+    const opts = getBuildCompileOptions("darwin", "./dist/foo", FULL_META, true);
+    expect(opts).toEqual({ outfile: "./dist/foo", aot: true, trim: true });
+  });
+
+  it("never enables bytecode for windows targets", () => {
+    const opts = getBuildCompileOptions("windows", "./dist/foo.exe", FULL_META, true);
+    expect(opts).toMatchObject({ aot: true, trim: true });
+    expect(opts).not.toHaveProperty("bytecode");
   });
 
   it("includes hideConsole for windows target", () => {
@@ -289,6 +297,42 @@ describe("getBuildCompileOptions", () => {
     expect(opts.outfile).toBe("./dist/foo.exe");
     expect(opts.windows.icon).toBeUndefined();
     expect(opts.windows.title).toBeUndefined();
+  });
+});
+
+// ─── isNativeTarget ──────────────────────────────────────────────────────────
+
+describe("isNativeTarget", () => {
+  it("is true when os and arch match the host", () => {
+    expect(isNativeTarget({ os: "linux", arch: "x64" }, "linux", "x64")).toBe(true);
+    expect(isNativeTarget({ os: "windows", arch: "arm64" }, "win32", "arm64")).toBe(true);
+  });
+
+  it("is false for cross-OS, cross-arch and baseline/modern variants", () => {
+    expect(isNativeTarget({ os: "linux", arch: "arm64" }, "linux", "x64")).toBe(false);
+    expect(isNativeTarget({ os: "darwin", arch: "x64" }, "linux", "x64")).toBe(false);
+    expect(isNativeTarget({ os: "linux", arch: "x64-baseline" }, "linux", "x64")).toBe(false);
+    expect(isNativeTarget({ os: "windows", arch: "x64-modern" }, "win32", "x64")).toBe(false);
+  });
+});
+
+// ─── formatBuildLog ──────────────────────────────────────────────────────────
+
+describe("formatBuildLog", () => {
+  it("prints level, message and location", () => {
+    expect(
+      formatBuildLog({
+        level: "warn",
+        message: "TS100058: dynamic regex",
+        position: { file: "src/a.ts", line: 3, column: 7 },
+      }),
+    ).toBe("  warn: TS100058: dynamic regex (src/a.ts:3:7)");
+  });
+
+  it("omits the location when there is no position", () => {
+    expect(formatBuildLog({ level: "error", message: "boom", position: null })).toBe(
+      "  error: boom",
+    );
   });
 });
 

@@ -10,7 +10,7 @@ This file provides context for AI coding agents (GitHub Copilot, Claude, Gemini,
 
 | Tool           | Version                                                                |
 | -------------- | ---------------------------------------------------------------------- |
-| **Bun**        | ≥ 1.4.4 (runtime, bundler, tests, packages, formatting, type checking) |
+| **Bun**        | ≥ 1.5.0 (runtime, bundler, tests, packages, formatting, type checking) |
 | **TypeScript** | via Bun (no separate `tsc` invocation needed at runtime)               |
 | **knip**       | dead-code detector (`bun run knip`)                                    |
 

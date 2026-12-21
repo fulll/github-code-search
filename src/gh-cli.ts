@@ -40,7 +40,7 @@ export function getGhAuthToken(): string | undefined {
     (cmd) => Bun.which(cmd) !== null,
     () => {
       const proc = Bun.spawnSync(["gh", "auth", "token"]);
-      return { exitCode: proc.exitCode, stdout: proc.stdout.toString() };
+      return { exitCode: proc.exitCode ?? -1, stdout: proc.stdout.toString() };
     },
   );
 }

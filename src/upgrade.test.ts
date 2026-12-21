@@ -14,6 +14,9 @@ import {
   selectAsset,
 } from "./upgrade.ts";
 import type { ReleaseAsset } from "./upgrade.ts";
+
+const normalizePathSeparators = (path: string): string => path.replaceAll("\\", "/");
+
 // ─── blogPostUrl ─────────────────────────────────────────────────────────────────
 
 describe("blogPostUrl", () => {
@@ -600,7 +603,9 @@ describe("refreshCompletions", () => {
     try {
       const result = await refreshCompletions("fish", tmp);
       const dir = join(tmp, ".config", "fish", "completions");
-      expect(result).toBe(join(dir, "github-code-search.fish"));
+      expect(result && normalizePathSeparators(result)).toBe(
+        normalizePathSeparators(join(dir, "github-code-search.fish")),
+      );
       expect(existsSync(join(dir, "github-code-search.fish"))).toBe(true);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
@@ -616,7 +621,7 @@ describe("refreshCompletions", () => {
       writeFileSync(filePath, "# old content");
 
       const result = await refreshCompletions("fish", tmp);
-      expect(result).toBe(filePath);
+      expect(result && normalizePathSeparators(result)).toBe(normalizePathSeparators(filePath));
 
       const updated = await Bun.file(filePath).text();
       expect(updated).toContain("github-code-search");
@@ -635,7 +640,7 @@ describe("refreshCompletions", () => {
       writeFileSync(filePath, "# old zsh content");
 
       const result = await refreshCompletions("zsh", tmp);
-      expect(result).toBe(filePath);
+      expect(result && normalizePathSeparators(result)).toBe(normalizePathSeparators(filePath));
 
       const updated = await Bun.file(filePath).text();
       expect(updated).toContain("compdef");
@@ -654,7 +659,7 @@ describe("refreshCompletions", () => {
       writeFileSync(filePath, "# old bash content");
 
       const result = await refreshCompletions("bash", tmp);
-      expect(result).toBe(filePath);
+      expect(result && normalizePathSeparators(result)).toBe(normalizePathSeparators(filePath));
 
       const updated = await Bun.file(filePath).text();
       expect(updated).toContain("complete ");

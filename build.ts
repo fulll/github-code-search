@@ -51,7 +51,10 @@ export function parseTarget(t: string | null | undefined): ParsedTarget {
   if (s.startsWith("windows-arm64")) return { os: "windows", arch: "arm64" };
 
   // Fix: normalize win32 → windows for unrecognised target strings (e.g. future targets).
-  return { os: process.platform === "win32" ? "windows" : process.platform, arch: process.arch };
+  return {
+    os: process.platform === "win32" ? "windows" : process.platform,
+    arch: process.arch,
+  };
 }
 
 /**
@@ -75,6 +78,20 @@ export function getOutfile(targetOs: string, target: string | null): string {
   return `./dist/github-code-search${suffix}${ext}`;
 }
 
+/**
+ * Returns true when `parsed` is the platform this process runs on. Bun 1.5's
+ * ahead-of-time (AOT) compiler cannot cross-compile, so `aot` is only enabled
+ * for native, non-baseline targets (e.g. linux/x64 on an x64 Linux runner).
+ */
+export function isNativeTarget(
+  parsed: ParsedTarget,
+  hostPlatform: string = process.platform,
+  hostArch: string = process.arch,
+): boolean {
+  const hostOs = hostPlatform === "win32" ? "windows" : hostPlatform;
+  return parsed.os === hostOs && parsed.arch === hostArch;
+}
+
 export type WindowsMeta = {
   iconPath?: string;
   title?: string;
@@ -90,17 +107,29 @@ export type WindowsMeta = {
  * is not misidentified as "bun" by the OS and shows correct file properties.
  * See: https://bun.sh/docs/bundler/executables#windows-specific-flags
  *
+ * `trim` always drops the Bun/Node.js APIs the program never uses. `aot`
+ * (Bun 1.5 ahead-of-time machine-code compilation) is opt-in because it only
+ * works when building for the platform the build runs on.
+ *
  * @param meta.iconPath Absolute path to .ico — must be absolute so Bun
  *   resolves it correctly regardless of the caller's CWD.
+ * @param aot Compile to machine code ahead of time (native targets only).
  */
 export function getBuildCompileOptions(
   targetOs: string,
   outfile: string,
   meta: WindowsMeta = {},
+  aot = false,
 ): NonNullable<Parameters<typeof Bun.build>[0]["compile"]> {
+  const compileOptions: NonNullable<Parameters<typeof Bun.build>[0]["compile"]> = {
+    outfile,
+    aot,
+    trim: true,
+  };
+
   if (isWindowsTarget(targetOs)) {
     return {
-      outfile,
+      ...compileOptions,
       windows: {
         // iconPath must be absolute — relative paths are resolved from the
         // process CWD which may differ from the script location.
@@ -117,7 +146,8 @@ export function getBuildCompileOptions(
       },
     };
   }
-  return { outfile };
+
+  return compileOptions;
 }
 
 /**
@@ -142,6 +172,21 @@ export function buildLabel(ver: string, commit: string, os: string, arch: string
  */
 export function buildCopyrightLine(year: number, authorName: string, lic: string): string {
   return `Copyright © ${year} ${authorName} — ${lic}`;
+}
+
+/**
+ * Format one Bun.build() diagnostic as "  level: message" followed by its
+ * file:line:column location when available. Pure — unit-testable.
+ */
+export function formatBuildLog(log: {
+  level: string;
+  message: string;
+  position?: { file: string; line: number; column: number } | null;
+}): string {
+  const where = log.position
+    ? ` (${log.position.file}:${log.position.line}:${log.position.column})`
+    : "";
+  return `  ${log.level}: ${log.message}${where}`;
 }
 
 // ─── CLI args ─────────────────────────────────────────────────────────────────
@@ -175,9 +220,13 @@ if (import.meta.main) {
 
   // ─── Build ───────────────────────────────────────────────────────────────
 
+  const aot = isNativeTarget({ os: targetOs, arch: targetArch });
   const label = buildLabel(version, commit, targetOs, targetArch);
   console.log(`Building github-code-search v${label}… outfile=${outfile}`);
   if (target) console.log(`  Target: ${target}`);
+  console.log(
+    `  Mode: ${aot ? "AOT (machine code)" : "bundled JS (cross-compile, no AOT)"} + trim`,
+  );
 
   // Absolute path to the Windows icon — must be absolute so Bun resolves it
   // correctly when the script is invoked from any working directory.
@@ -187,18 +236,22 @@ if (import.meta.main) {
   const authorName = author;
 
   await Bun.$`mkdir -p dist`;
-  await Bun.build({
+  const buildResult = await Bun.build({
     entrypoints: ["./github-code-search.ts"],
     minify: true,
-    // Fix: bytecode: true causes the binary to fail on Windows — removed.
-    compile: getBuildCompileOptions(targetOs, outfile, {
-      iconPath: icoPath,
-      title: "github-code-search",
-      publisher: authorName,
-      appVersion: version,
-      description,
-      copyright: buildCopyrightLine(currentYear, authorName, license),
-    }),
+    compile: getBuildCompileOptions(
+      targetOs,
+      outfile,
+      {
+        iconPath: icoPath,
+        title: "github-code-search",
+        publisher: authorName,
+        appVersion: version,
+        description,
+        copyright: buildCopyrightLine(currentYear, authorName, license),
+      },
+      aot,
+    ),
     define: {
       BUILD_VERSION: JSON.stringify(version),
       BUILD_COMMIT: JSON.stringify(commit),
@@ -207,6 +260,15 @@ if (import.meta.main) {
     },
     target: target ? (target as Parameters<typeof Bun.build>[0]["target"]) : undefined,
   });
+
+  for (const log of buildResult.logs) {
+    console.log(formatBuildLog(log));
+  }
+
+  if (!buildResult.success) {
+    console.error(`Build failed`);
+    process.exit(1);
+  }
 
   console.log(`  Built ${outfile}`);
 

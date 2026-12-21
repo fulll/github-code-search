@@ -50,7 +50,7 @@ always reference **the same commit SHA** across all files. Use `grep` to find al
 opening a PR.
 
 Every `oven-sh/setup-bun` step must use `bun-version-file: .bun-version`, including
-release, documentation and browser-test jobs. Keep `.bun-version` at Bun 1.4.4 or
+release, documentation and browser-test jobs. Keep `.bun-version` at Bun 1.5.0 or
 newer: quality checks use native `bun fmt` / `bun check`, not standalone tools.
 Use `bun run typecheck` and `bun run format:check` in CI; `bun run lint` is only a
 compatibility alias for type checking, not an equivalent linter.

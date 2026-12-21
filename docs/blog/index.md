@@ -11,6 +11,7 @@ Full release notes and changelogs are always available on
 
 | Release                    | Highlights                                                                                                                                          |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [v2.1.0](./release-v2-1-0) | Binaries compiled ahead of time with Bun 1.5 (AOT + trim), Bun ≥ 1.5.0 required to build from source                                                |
 | [v2.0.0](./release-v2-0-0) | Hierarchical `--group-by-team-prefix` grouping (nested headings, auto-pick, exclusions), `GCS_DEFAULT_ORG`, gh CLI token fallback — breaking change |
 
 ## v1 series

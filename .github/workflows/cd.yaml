@@ -19,18 +19,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Linux targets — cross-compiled from ubuntu (no ARM runner needed)
+          # Native targets run on a matching runner so Bun 1.5's AOT compiler
+          # (which cannot cross-compile) produces machine code. Baseline/modern
+          # variants are cross-compiled from ubuntu (bundled JS + trim).
           - runner: ubuntu-latest
             target: bun-linux-x64
             artifact: github-code-search-linux-x64
           - runner: ubuntu-latest
             target: bun-linux-x64-baseline
             artifact: github-code-search-linux-x64-baseline
-          - runner: ubuntu-latest
+          - runner: ubuntu-24.04-arm
             target: bun-linux-arm64
             artifact: github-code-search-linux-arm64
-          # Windows — cross-compiled from ubuntu
-          - runner: ubuntu-latest
+          - runner: windows-latest
             target: bun-windows-x64
             artifact: github-code-search-windows-x64.exe
           - runner: ubuntu-latest
@@ -39,11 +40,11 @@ jobs:
           - runner: ubuntu-latest
             target: bun-windows-x64-modern
             artifact: github-code-search-windows-x64-modern.exe
-          - runner: ubuntu-latest
+          - runner: windows-11-arm
             target: bun-windows-arm64
             artifact: github-code-search-windows-arm64.exe
           # macOS — must run on macOS for ad-hoc codesigning
-          - runner: macos-latest
+          - runner: macos-15-intel
             target: bun-darwin-x64
             artifact: github-code-search-macos-x64
           - runner: macos-latest
