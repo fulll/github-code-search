@@ -85,9 +85,7 @@ describe("terminal control architecture guard", () => {
 
   it("keeps raw control bytes out of first-party code and named line controls in terminal surfaces", () => {
     const root = new URL("../", import.meta.url);
-    const files = [...new Bun.Glob("src/**/*.ts").scanSync({ cwd: fileURLToPath(root) })].map(
-      (path) => path.replaceAll("\\", "/"),
-    );
+    const files = [...new Bun.Glob("src/**/*.ts").scanSync({ cwd: fileURLToPath(root) })];
     files.push("github-code-search.ts");
     const terminalSurfaces = new Set([
       "github-code-search.ts",
