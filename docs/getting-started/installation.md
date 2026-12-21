@@ -47,7 +47,7 @@ The script automatically adds the install directory to your user PATH. New termi
 
 ## From source
 
-Requires [Bun](https://bun.sh) ≥ 1.4.4. CI/CD and documentation workflows use the
+Requires [Bun](https://bun.sh) ≥ 1.5.0. CI/CD and documentation workflows use the
 version pinned in `.bun-version`. Pre-compiled binaries do not require Bun.
 
 ```bash

@@ -13,13 +13,7 @@
  *   bun-windows-arm64
  */
 
-import { build } from "bun";
-import {
-  version,
-  description,
-  author,
-  license,
-} from "./package.json" with { type: "json" };
+import { version, description, author, license } from "./package.json" with { type: "json" };
 
 // ─── Pure helpers (exported for unit tests) ───────────────────────────────────
 
@@ -45,18 +39,14 @@ export function parseTarget(t: string | null | undefined): ParsedTarget {
 
   const s = t.replace(/^bun-/, "");
 
-  if (s.startsWith("linux-x64-baseline"))
-    return { os: "linux", arch: "x64-baseline" };
+  if (s.startsWith("linux-x64-baseline")) return { os: "linux", arch: "x64-baseline" };
   if (s.startsWith("linux-x64")) return { os: "linux", arch: "x64" };
-  if (s.startsWith("linux-arm64-musl"))
-    return { os: "linux", arch: "arm64-musl" };
+  if (s.startsWith("linux-arm64-musl")) return { os: "linux", arch: "arm64-musl" };
   if (s.startsWith("linux-arm64")) return { os: "linux", arch: "arm64" };
   if (s.startsWith("darwin-x64")) return { os: "darwin", arch: "x64" };
   if (s.startsWith("darwin-arm64")) return { os: "darwin", arch: "arm64" };
-  if (s.startsWith("windows-x64-baseline"))
-    return { os: "windows", arch: "x64-baseline" };
-  if (s.startsWith("windows-x64-modern"))
-    return { os: "windows", arch: "x64-modern" };
+  if (s.startsWith("windows-x64-baseline")) return { os: "windows", arch: "x64-baseline" };
+  if (s.startsWith("windows-x64-modern")) return { os: "windows", arch: "x64-modern" };
   if (s.startsWith("windows-x64")) return { os: "windows", arch: "x64" };
   if (s.startsWith("windows-arm64")) return { os: "windows", arch: "arm64" };
 
@@ -88,6 +78,20 @@ export function getOutfile(targetOs: string, target: string | null): string {
   return `./dist/github-code-search${suffix}${ext}`;
 }
 
+/**
+ * Returns true when `parsed` is the platform this process runs on. Bun 1.5's
+ * ahead-of-time (AOT) compiler cannot cross-compile, so `aot` is only enabled
+ * for native, non-baseline targets (e.g. linux/x64 on an x64 Linux runner).
+ */
+export function isNativeTarget(
+  parsed: ParsedTarget,
+  hostPlatform: string = process.platform,
+  hostArch: string = process.arch,
+): boolean {
+  const hostOs = hostPlatform === "win32" ? "windows" : hostPlatform;
+  return parsed.os === hostOs && parsed.arch === hostArch;
+}
+
 export type WindowsMeta = {
   iconPath?: string;
   title?: string;
@@ -103,21 +107,24 @@ export type WindowsMeta = {
  * is not misidentified as "bun" by the OS and shows correct file properties.
  * See: https://bun.sh/docs/bundler/executables#windows-specific-flags
  *
+ * `trim` always drops the Bun/Node.js APIs the program never uses. `aot`
+ * (Bun 1.5 ahead-of-time machine-code compilation) is opt-in because it only
+ * works when building for the platform the build runs on.
+ *
  * @param meta.iconPath Absolute path to .ico — must be absolute so Bun
  *   resolves it correctly regardless of the caller's CWD.
+ * @param aot Compile to machine code ahead of time (native targets only).
  */
 export function getBuildCompileOptions(
   targetOs: string,
   outfile: string,
   meta: WindowsMeta = {},
+  aot = false,
 ): NonNullable<Parameters<typeof Bun.build>[0]["compile"]> {
-  const compileOptions: NonNullable<
-    Parameters<typeof Bun.build>[0]["compile"]
-  > = {
+  const compileOptions: NonNullable<Parameters<typeof Bun.build>[0]["compile"]> = {
     outfile,
-    aot: true,
+    aot,
     trim: true,
-    bytecode: true,
   };
 
   if (isWindowsTarget(targetOs)) {
@@ -148,22 +155,14 @@ export function getBuildCompileOptions(
  * Pure function — extracted so it can be unit-tested without touching process.argv.
  */
 export function parseTargetArg(argv: string[]): string | null {
-  return (
-    argv.find((a) => a.startsWith("--target="))?.slice("--target=".length) ??
-    null
-  );
+  return argv.find((a) => a.startsWith("--target="))?.slice("--target=".length) ?? null;
 }
 
 /**
  * Format the human-readable version label printed during the build.
  * Pure function — extracted so it can be unit-tested.
  */
-export function buildLabel(
-  ver: string,
-  commit: string,
-  os: string,
-  arch: string,
-): string {
+export function buildLabel(ver: string, commit: string, os: string, arch: string): string {
   return `${ver} (${commit} · ${os}/${arch})`;
 }
 
@@ -171,12 +170,23 @@ export function buildLabel(
  * Format the copyright string embedded in Windows EXE metadata.
  * Pure function — extracted so it can be unit-tested.
  */
-export function buildCopyrightLine(
-  year: number,
-  authorName: string,
-  lic: string,
-): string {
+export function buildCopyrightLine(year: number, authorName: string, lic: string): string {
   return `Copyright © ${year} ${authorName} — ${lic}`;
+}
+
+/**
+ * Format one Bun.build() diagnostic as "  level: message" followed by its
+ * file:line:column location when available. Pure — unit-testable.
+ */
+export function formatBuildLog(log: {
+  level: string;
+  message: string;
+  position?: { file: string; line: number; column: number } | null;
+}): string {
+  const where = log.position
+    ? ` (${log.position.file}:${log.position.line}:${log.position.column})`
+    : "";
+  return `  ${log.level}: ${log.message}${where}`;
 }
 
 // ─── CLI args ─────────────────────────────────────────────────────────────────
@@ -210,9 +220,13 @@ if (import.meta.main) {
 
   // ─── Build ───────────────────────────────────────────────────────────────
 
+  const aot = isNativeTarget({ os: targetOs, arch: targetArch });
   const label = buildLabel(version, commit, targetOs, targetArch);
   console.log(`Building github-code-search v${label}… outfile=${outfile}`);
   if (target) console.log(`  Target: ${target}`);
+  console.log(
+    `  Mode: ${aot ? "AOT (machine code)" : "bundled JS (cross-compile, no AOT)"} + trim`,
+  );
 
   // Absolute path to the Windows icon — must be absolute so Bun resolves it
   // correctly when the script is invoked from any working directory.
@@ -225,27 +239,31 @@ if (import.meta.main) {
   const buildResult = await Bun.build({
     entrypoints: ["./github-code-search.ts"],
     minify: true,
-    // Fix: bytecode: true causes the binary to fail on Windows — removed.
-    compile: getBuildCompileOptions(targetOs, outfile, {
-      aot: true,
-      trim: true,
-      iconPath: icoPath,
-      title: "github-code-search",
-      publisher: authorName,
-      appVersion: version,
-      description,
-      copyright: buildCopyrightLine(currentYear, authorName, license),
-    }),
+    compile: getBuildCompileOptions(
+      targetOs,
+      outfile,
+      {
+        iconPath: icoPath,
+        title: "github-code-search",
+        publisher: authorName,
+        appVersion: version,
+        description,
+        copyright: buildCopyrightLine(currentYear, authorName, license),
+      },
+      aot,
+    ),
     define: {
       BUILD_VERSION: JSON.stringify(version),
       BUILD_COMMIT: JSON.stringify(commit),
       BUILD_TARGET_OS: JSON.stringify(targetOs),
       BUILD_TARGET_ARCH: JSON.stringify(targetArch),
     },
-    target: target
-      ? (target as Parameters<typeof Bun.build>[0]["target"])
-      : undefined,
+    target: target ? (target as Parameters<typeof Bun.build>[0]["target"]) : undefined,
   });
+
+  for (const log of buildResult.logs) {
+    console.log(formatBuildLog(log));
+  }
 
   if (!buildResult.success) {
     console.error(`Build failed`);
@@ -253,136 +271,6 @@ if (import.meta.main) {
   }
 
   console.log(`  Built ${outfile}`);
-
-  /*
-[
-  {
-    "name": "BuildMessage",
-    "position": {
-      "lineText": "    ? new RegExp(regexFilter.source, regexFilter.flags.replace(/[gy]/g, \"\") + \"g\")",
-      "file": "/Users/sebastienhouze/src/github-code-search/src/aggregate.ts",
-      "namespace": "file",
-      "line": 166,
-      "column": 11,
-      "length": 0,
-      "offset": 6840
-    },
-    "message": "TS100058: the compiler can't work out every text that this regular expression is made of, so it may becompiled when the program runs (reason 1)",
-    "level": "warn"
-  },
-  {
-    "name": "BuildMessage",
-    "position": {
-      "lineText": "    regexFilter = new RegExp(pattern, safeFlags);",
-      "file": "/Users/sebastienhouze/src/github-code-search/src/regex.ts",
-      "namespace": "file",
-      "line": 131,
-      "column": 23,
-      "length": 0,
-      "offset": 5623
-    },
-    "message": "TS100058: the compiler can't work out every text that this regular expression is made of, so it may becompiled when the program runs (reason 1)",
-    "level": "warn"
-  },
-  {
-    "name": "BuildMessage",
-    "position": {
-      "lineText": "      ? new RegExp(pattern, \"gi\")",
-      "file": "/Users/sebastienhouze/src/github-code-search/src/render.ts",
-      "namespace": "file",
-      "line": 185,
-      "column": 13,
-      "length": 0,
-      "offset": 7625
-    },
-    "message": "TS100058: the compiler can't work out every text that this regular expression is made of, so it may becompiled when the program runs (reason 1)",
-    "level": "warn"
-  },
-  {
-    "name": "BuildMessage",
-    "position": {
-      "lineText": "      : new RegExp(pattern.replace(/[.*+?^${}()|[\\]\\\\]/g, \"\\\\$&\"), \"gi\");",
-      "file": "/Users/sebastienhouze/src/github-code-search/src/render.ts",
-      "namespace": "file",
-      "line": 186,
-      "column": 13,
-      "length": 0,
-      "offset": 7659
-    },
-    "message": "TS100058: the compiler can't work out every text that this regular expression is made of, so it may becompiled when the program runs (reason 1)",
-    "level": "warn"
-  },
-  {
-    "name": "BuildMessage",
-    "position": {
-      "lineText": "      ? new RegExp(pattern, \"gi\")",
-      "file": "/Users/sebastienhouze/src/github-code-search/src/render.ts",
-      "namespace": "file",
-      "line": 242,
-      "column": 13,
-      "length": 0,
-      "offset": 9664
-    },
-    "message": "TS100058: the compiler can't work out every text that this regular expression is made of, so it may becompiled when the program runs (reason 1)",
-    "level": "warn"
-  },
-  {
-    "name": "BuildMessage",
-    "position": {
-      "lineText": "      : new RegExp(pattern.replace(/[.*+?^${}()|[\\]\\\\]/g, \"\\\\$&\"), \"gi\");",
-      "file": "/Users/sebastienhouze/src/github-code-search/src/render.ts",
-      "namespace": "file",
-      "line": 243,
-      "column": 13,
-      "length": 0,
-      "offset": 9698
-    },
-    "message": "TS100058: the compiler can't work out every text that this regular expression is made of, so it may becompiled when the program runs (reason 1)",
-    "level": "warn"
-  },
-  {
-    "name": "BuildMessage",
-    "position": {
-      "lineText": "      const re = new RegExp(pattern, \"i\");",
-      "file": "/Users/sebastienhouze/src/github-code-search/src/render/filter-match.ts",
-      "namespace": "file",
-      "line": 15,
-      "column": 22,
-      "length": 0,
-      "offset": 704
-    },
-    "message": "TS100058: the compiler can't work out every text that this regular expression is made of, so it may becompiled when the program runs (reason 1)",
-    "level": "warn"
-  }
-]
-  */
-  // beautifully display with colors build result logs with indentation, colors and formatting
-
-  // buildResult.logs.forEach((log) => {
-  //   console.log(`  ${log}`);
-  // });
-  // console.log(`  Build result: ${JSON.stringify(buildResult.logs, null, 2)}`);
-
-  /* each buildResult.log array entry is such an object:
-    {
-    "name": "BuildMessage",
-    "position": {
-      "lineText": "      const re = new RegExp(pattern, \"i\");",
-      "file": "/Users/sebastienhouze/src/github-code-search/src/render/filter-match.ts",
-      "namespace": "file",
-      "line": 15,
-      "column": 22,
-      "length": 0,
-      "offset": 704
-    },
-    "message": "TS100058: the compiler can't work out every text that this regular expression is made of, so it may becompiled when the program runs (reason 1)",
-    "level": "warn"
-  }
-    display each build result log entry with proper formatting and colors
-  */
-  buildResult.logs.forEach((log) => {
-    console.log(`  ${log}`);
-  });
 
   // ─── Ad-hoc codesign (macOS only) ────────────────────────────────────────
 

@@ -21,7 +21,7 @@ repository. Read this before writing or modifying any `.github/workflows/*.yaml`
     responsive.yaml           ← Playwright mobile viewport checks
 ```
 
-All Bun setup steps use `bun-version-file: .bun-version` (Bun 1.4.4 or newer).
+All Bun setup steps use `bun-version-file: .bun-version` (Bun 1.5.0 or newer).
 Update that single pin rather than using `latest` or per-workflow versions.
 CI and release checks use `bun run typecheck` (`bun check`) and
 `bun run format:check` (`bun fmt --check .`). `bun run lint` is retained only as a

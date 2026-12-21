@@ -1,6 +1,6 @@
 {
   "name": "github-code-search",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Interactive GitHub code search with per-repo aggregation",
   "keywords": [
     "bun",
@@ -34,7 +34,7 @@
     "github-code-search": "./github-code-search.ts"
   },
   "engines": {
-    "bun": ">=1.4.4"
+    "bun": ">=1.5.0"
   },
   "scripts": {
     "build": "bun build.ts",
@@ -69,7 +69,7 @@
     "@resvg/resvg-js": "^2.6.2",
     "bun-types": "^1.5.0",
     "knip": "^6.56.2",
-    "mermaid": "^13.0.0",
+    "mermaid": "^12.0.0",
     "sharp": "^0.35.6",
     "vitepress": "^1.6.4",
     "vitepress-mermaid-renderer": "^1.2.3"

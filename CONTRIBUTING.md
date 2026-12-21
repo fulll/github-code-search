@@ -4,7 +4,7 @@ Thank you for taking the time to contribute! This document describes how to set 
 
 ## Prerequisites
 
-- [Bun](https://bun.sh) ≥ 1.4.4 (CI uses the version pinned in `.bun-version`)
+- [Bun](https://bun.sh) ≥ 1.5.0 (CI uses the version pinned in `.bun-version`)
 - A GitHub personal access token with `repo` scope (for integration testing)
 
 ## Development setup
