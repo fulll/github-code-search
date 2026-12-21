@@ -13,7 +13,13 @@
  *   bun-windows-arm64
  */
 
-import { version, description, author, license } from "./package.json" with { type: "json" };
+import { build } from "bun";
+import {
+  version,
+  description,
+  author,
+  license,
+} from "./package.json" with { type: "json" };
 
 // ─── Pure helpers (exported for unit tests) ───────────────────────────────────
 
@@ -39,19 +45,26 @@ export function parseTarget(t: string | null | undefined): ParsedTarget {
 
   const s = t.replace(/^bun-/, "");
 
-  if (s.startsWith("linux-x64-baseline")) return { os: "linux", arch: "x64-baseline" };
+  if (s.startsWith("linux-x64-baseline"))
+    return { os: "linux", arch: "x64-baseline" };
   if (s.startsWith("linux-x64")) return { os: "linux", arch: "x64" };
-  if (s.startsWith("linux-arm64-musl")) return { os: "linux", arch: "arm64-musl" };
+  if (s.startsWith("linux-arm64-musl"))
+    return { os: "linux", arch: "arm64-musl" };
   if (s.startsWith("linux-arm64")) return { os: "linux", arch: "arm64" };
   if (s.startsWith("darwin-x64")) return { os: "darwin", arch: "x64" };
   if (s.startsWith("darwin-arm64")) return { os: "darwin", arch: "arm64" };
-  if (s.startsWith("windows-x64-baseline")) return { os: "windows", arch: "x64-baseline" };
-  if (s.startsWith("windows-x64-modern")) return { os: "windows", arch: "x64-modern" };
+  if (s.startsWith("windows-x64-baseline"))
+    return { os: "windows", arch: "x64-baseline" };
+  if (s.startsWith("windows-x64-modern"))
+    return { os: "windows", arch: "x64-modern" };
   if (s.startsWith("windows-x64")) return { os: "windows", arch: "x64" };
   if (s.startsWith("windows-arm64")) return { os: "windows", arch: "arm64" };
 
   // Fix: normalize win32 → windows for unrecognised target strings (e.g. future targets).
-  return { os: process.platform === "win32" ? "windows" : process.platform, arch: process.arch };
+  return {
+    os: process.platform === "win32" ? "windows" : process.platform,
+    arch: process.arch,
+  };
 }
 
 /**
@@ -98,9 +111,18 @@ export function getBuildCompileOptions(
   outfile: string,
   meta: WindowsMeta = {},
 ): NonNullable<Parameters<typeof Bun.build>[0]["compile"]> {
+  const compileOptions: NonNullable<
+    Parameters<typeof Bun.build>[0]["compile"]
+  > = {
+    outfile,
+    aot: true,
+    trim: true,
+    bytecode: true,
+  };
+
   if (isWindowsTarget(targetOs)) {
     return {
-      outfile,
+      ...compileOptions,
       windows: {
         // iconPath must be absolute — relative paths are resolved from the
         // process CWD which may differ from the script location.
@@ -117,7 +139,8 @@ export function getBuildCompileOptions(
       },
     };
   }
-  return { outfile };
+
+  return compileOptions;
 }
 
 /**
@@ -125,14 +148,22 @@ export function getBuildCompileOptions(
  * Pure function — extracted so it can be unit-tested without touching process.argv.
  */
 export function parseTargetArg(argv: string[]): string | null {
-  return argv.find((a) => a.startsWith("--target="))?.slice("--target=".length) ?? null;
+  return (
+    argv.find((a) => a.startsWith("--target="))?.slice("--target=".length) ??
+    null
+  );
 }
 
 /**
  * Format the human-readable version label printed during the build.
  * Pure function — extracted so it can be unit-tested.
  */
-export function buildLabel(ver: string, commit: string, os: string, arch: string): string {
+export function buildLabel(
+  ver: string,
+  commit: string,
+  os: string,
+  arch: string,
+): string {
   return `${ver} (${commit} · ${os}/${arch})`;
 }
 
@@ -140,7 +171,11 @@ export function buildLabel(ver: string, commit: string, os: string, arch: string
  * Format the copyright string embedded in Windows EXE metadata.
  * Pure function — extracted so it can be unit-tested.
  */
-export function buildCopyrightLine(year: number, authorName: string, lic: string): string {
+export function buildCopyrightLine(
+  year: number,
+  authorName: string,
+  lic: string,
+): string {
   return `Copyright © ${year} ${authorName} — ${lic}`;
 }
 
@@ -187,11 +222,13 @@ if (import.meta.main) {
   const authorName = author;
 
   await Bun.$`mkdir -p dist`;
-  await Bun.build({
+  const buildResult = await Bun.build({
     entrypoints: ["./github-code-search.ts"],
     minify: true,
     // Fix: bytecode: true causes the binary to fail on Windows — removed.
     compile: getBuildCompileOptions(targetOs, outfile, {
+      aot: true,
+      trim: true,
       iconPath: icoPath,
       title: "github-code-search",
       publisher: authorName,
@@ -205,10 +242,147 @@ if (import.meta.main) {
       BUILD_TARGET_OS: JSON.stringify(targetOs),
       BUILD_TARGET_ARCH: JSON.stringify(targetArch),
     },
-    target: target ? (target as Parameters<typeof Bun.build>[0]["target"]) : undefined,
+    target: target
+      ? (target as Parameters<typeof Bun.build>[0]["target"])
+      : undefined,
   });
 
+  if (!buildResult.success) {
+    console.error(`Build failed`);
+    process.exit(1);
+  }
+
   console.log(`  Built ${outfile}`);
+
+  /*
+[
+  {
+    "name": "BuildMessage",
+    "position": {
+      "lineText": "    ? new RegExp(regexFilter.source, regexFilter.flags.replace(/[gy]/g, \"\") + \"g\")",
+      "file": "/Users/sebastienhouze/src/github-code-search/src/aggregate.ts",
+      "namespace": "file",
+      "line": 166,
+      "column": 11,
+      "length": 0,
+      "offset": 6840
+    },
+    "message": "TS100058: the compiler can't work out every text that this regular expression is made of, so it may becompiled when the program runs (reason 1)",
+    "level": "warn"
+  },
+  {
+    "name": "BuildMessage",
+    "position": {
+      "lineText": "    regexFilter = new RegExp(pattern, safeFlags);",
+      "file": "/Users/sebastienhouze/src/github-code-search/src/regex.ts",
+      "namespace": "file",
+      "line": 131,
+      "column": 23,
+      "length": 0,
+      "offset": 5623
+    },
+    "message": "TS100058: the compiler can't work out every text that this regular expression is made of, so it may becompiled when the program runs (reason 1)",
+    "level": "warn"
+  },
+  {
+    "name": "BuildMessage",
+    "position": {
+      "lineText": "      ? new RegExp(pattern, \"gi\")",
+      "file": "/Users/sebastienhouze/src/github-code-search/src/render.ts",
+      "namespace": "file",
+      "line": 185,
+      "column": 13,
+      "length": 0,
+      "offset": 7625
+    },
+    "message": "TS100058: the compiler can't work out every text that this regular expression is made of, so it may becompiled when the program runs (reason 1)",
+    "level": "warn"
+  },
+  {
+    "name": "BuildMessage",
+    "position": {
+      "lineText": "      : new RegExp(pattern.replace(/[.*+?^${}()|[\\]\\\\]/g, \"\\\\$&\"), \"gi\");",
+      "file": "/Users/sebastienhouze/src/github-code-search/src/render.ts",
+      "namespace": "file",
+      "line": 186,
+      "column": 13,
+      "length": 0,
+      "offset": 7659
+    },
+    "message": "TS100058: the compiler can't work out every text that this regular expression is made of, so it may becompiled when the program runs (reason 1)",
+    "level": "warn"
+  },
+  {
+    "name": "BuildMessage",
+    "position": {
+      "lineText": "      ? new RegExp(pattern, \"gi\")",
+      "file": "/Users/sebastienhouze/src/github-code-search/src/render.ts",
+      "namespace": "file",
+      "line": 242,
+      "column": 13,
+      "length": 0,
+      "offset": 9664
+    },
+    "message": "TS100058: the compiler can't work out every text that this regular expression is made of, so it may becompiled when the program runs (reason 1)",
+    "level": "warn"
+  },
+  {
+    "name": "BuildMessage",
+    "position": {
+      "lineText": "      : new RegExp(pattern.replace(/[.*+?^${}()|[\\]\\\\]/g, \"\\\\$&\"), \"gi\");",
+      "file": "/Users/sebastienhouze/src/github-code-search/src/render.ts",
+      "namespace": "file",
+      "line": 243,
+      "column": 13,
+      "length": 0,
+      "offset": 9698
+    },
+    "message": "TS100058: the compiler can't work out every text that this regular expression is made of, so it may becompiled when the program runs (reason 1)",
+    "level": "warn"
+  },
+  {
+    "name": "BuildMessage",
+    "position": {
+      "lineText": "      const re = new RegExp(pattern, \"i\");",
+      "file": "/Users/sebastienhouze/src/github-code-search/src/render/filter-match.ts",
+      "namespace": "file",
+      "line": 15,
+      "column": 22,
+      "length": 0,
+      "offset": 704
+    },
+    "message": "TS100058: the compiler can't work out every text that this regular expression is made of, so it may becompiled when the program runs (reason 1)",
+    "level": "warn"
+  }
+]
+  */
+  // beautifully display with colors build result logs with indentation, colors and formatting
+
+  // buildResult.logs.forEach((log) => {
+  //   console.log(`  ${log}`);
+  // });
+  // console.log(`  Build result: ${JSON.stringify(buildResult.logs, null, 2)}`);
+
+  /* each buildResult.log array entry is such an object:
+    {
+    "name": "BuildMessage",
+    "position": {
+      "lineText": "      const re = new RegExp(pattern, \"i\");",
+      "file": "/Users/sebastienhouze/src/github-code-search/src/render/filter-match.ts",
+      "namespace": "file",
+      "line": 15,
+      "column": 22,
+      "length": 0,
+      "offset": 704
+    },
+    "message": "TS100058: the compiler can't work out every text that this regular expression is made of, so it may becompiled when the program runs (reason 1)",
+    "level": "warn"
+  }
+    display each build result log entry with proper formatting and colors
+  */
+  buildResult.logs.forEach((log) => {
+    console.log(`  ${log}`);
+  });
 
   // ─── Ad-hoc codesign (macOS only) ────────────────────────────────────────
 

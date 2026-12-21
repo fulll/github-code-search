@@ -57,17 +57,17 @@
     "docs:test:a11y": "playwright test a11y.pw.ts"
   },
   "dependencies": {
-    "commander": "^15.0.0"
+    "commander": "^15.1.0"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
-    "@lhci/cli": "^0.15.1",
-    "@playwright/test": "^1.64.1",
+    "@axe-core/playwright": "^4.14.1",
+    "@lhci/cli": "^0.18.0",
+    "@playwright/test": "^1.66.1",
     "@resvg/resvg-js": "^2.6.2",
-    "bun-types": "^1.4.4",
-    "knip": "^6.44.1",
-    "mermaid": "^12.2.0",
-    "sharp": "^0.35.5",
+    "bun-types": "^1.5.0",
+    "knip": "^6.56.2",
+    "mermaid": "^13.0.0",
+    "sharp": "^0.35.6",
     "vitepress": "^1.6.4",
     "vitepress-mermaid-renderer": "^1.2.3"
   }
