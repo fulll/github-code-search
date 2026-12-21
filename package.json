@@ -68,8 +68,8 @@
     "@playwright/test": "^1.66.1",
     "@resvg/resvg-js": "^2.6.2",
     "bun-types": "^1.5.0",
-    "knip": "^6.56.2",
-    "mermaid": "^12.0.0",
+    "knip": "^6.57.0",
+    "mermaid": "^13.0.0",
     "sharp": "^0.35.6",
     "vitepress": "^1.6.4",
     "vitepress-mermaid-renderer": "^1.2.3"
