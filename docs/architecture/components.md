@@ -13,6 +13,8 @@ into a filtered, grouped, formatted output.
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "Poppins, Aestetico, Arial, sans-serif", "primaryColor": "#9933FF", "primaryTextColor": "#ffffff", "lineColor": "#0000CC", "tertiaryColor": "#FFCC33"}, "themeCSS": ".label,.nodeLabel,.cluster-label > span{font-family:Poppins,Arial,sans-serif;letter-spacing:.2px} .cluster-label > span{font-weight:600;font-size:13px} .edgePath .path{stroke-width:2px}"}}%%
 C4Component
   title Level 3a: CLI data pipeline
+  accTitle: Level 3a: CLI data pipeline
+  accDescr: The CLI parser invokes pure functions for query parsing, filtering, grouping, output formatting, and shell completions.
 
   UpdateLayoutConfig($c4ShapeInRow="5", $c4BoundaryInRow="1")
 
@@ -54,6 +56,8 @@ provides shared pattern-matching helpers used by several render modules.
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "Poppins, Aestetico, Arial, sans-serif", "primaryColor": "#9933FF", "primaryTextColor": "#ffffff", "lineColor": "#0000CC", "tertiaryColor": "#FFCC33"}, "themeCSS": ".label,.nodeLabel,.cluster-label > span{font-family:Poppins,Arial,sans-serif;letter-spacing:.2px} .cluster-label > span{font-weight:600;font-size:13px} .edgePath .path{stroke-width:2px}"}}%%
 C4Component
   title Level 3b: TUI render layer
+  accTitle: Level 3b: TUI render layer
+  accDescr: The interactive interface composes rendering, filtering, selection, highlighting, and output components.
 
   UpdateLayoutConfig($c4ShapeInRow="6", $c4BoundaryInRow="1")
 

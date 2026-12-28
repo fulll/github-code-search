@@ -11,6 +11,8 @@ How the CLI fetches data: invocation → search → cache → GitHub.
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "Poppins, Aestetico, Arial, sans-serif", "primaryColor": "#66CCFF", "primaryTextColor": "#000000", "lineColor": "#0000CC", "tertiaryColor": "#FFCC33"}, "themeCSS": ".label,.nodeLabel,.cluster-label > span{font-family:Poppins,Arial,sans-serif;letter-spacing:.2px} .cluster-label > span{font-weight:600;font-size:13px} .edgePath .path{stroke-width:2px}"}}%%
 C4Container
   title Level 2a: Search & API layer
+  accTitle: Level 2a: Search and API layer
+  accDescr: The CLI parser invokes the API client, which calls GitHub and reads or writes the team cache.
 
   UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 
@@ -50,6 +52,8 @@ How the CLI drives the TUI for interactive use, produces output, and self-upgrad
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "Poppins, Aestetico, Arial, sans-serif", "primaryColor": "#66CCFF", "primaryTextColor": "#000000", "lineColor": "#0000CC", "tertiaryColor": "#FFCC33"}, "themeCSS": ".label,.nodeLabel,.cluster-label > span{font-family:Poppins,Arial,sans-serif;letter-spacing:.2px} .cluster-label > span{font-weight:600;font-size:13px} .edgePath .path{stroke-width:2px}"}}%%
 C4Container
   title Level 2b: Display & output layer
+  accTitle: Level 2b: Display and output layer
+  accDescr: The CLI coordinates the interactive interface, output, shell completions, and upgrades through GitHub releases.
 
   UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 
