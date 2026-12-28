@@ -131,3 +131,34 @@ test("Mermaid containers retain permitted labels after client navigation", async
   await expect(page.getByRole("heading", { level: 1, name: "Level 2: Containers" })).toBeVisible();
   await expect(page.locator(".mermaid[aria-label]").first()).toHaveAttribute("role", "group");
 });
+
+test("architecture diagrams have accessible names after client navigation", async ({ page }) => {
+  const base = process.env.VITEPRESS_BASE ?? "/github-code-search/";
+  await page.goto(`${base}architecture/overview.html`);
+  await expect(page.locator(".mermaid svg")).toHaveCount(1);
+  await expect(page.locator(".mermaid svg").nth(0)).toHaveAccessibleName(
+    "Level 1: github-code-search system context",
+  );
+
+  await page.getByRole("link", { name: "Containers (C4 L2)", exact: true }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Level 2: Containers" })).toBeVisible();
+  await page.locator("div.language-mermaid").nth(1).scrollIntoViewIfNeeded();
+  await expect(page.locator(".mermaid svg")).toHaveCount(2);
+  await expect(page.locator(".mermaid svg").nth(0)).toHaveAccessibleName(
+    "Level 2a: Search and API layer",
+  );
+  await expect(page.locator(".mermaid svg").nth(1)).toHaveAccessibleName(
+    "Level 2b: Display and output layer",
+  );
+
+  await page.getByRole("link", { name: "Components (C4 L3)", exact: true }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Level 3: Components" })).toBeVisible();
+  await page.locator("div.language-mermaid").nth(1).scrollIntoViewIfNeeded();
+  await expect(page.locator(".mermaid svg")).toHaveCount(2);
+  await expect(page.locator(".mermaid svg").nth(0)).toHaveAccessibleName(
+    "Level 3a: CLI data pipeline",
+  );
+  await expect(page.locator(".mermaid svg").nth(1)).toHaveAccessibleName(
+    "Level 3b: TUI render layer",
+  );
+});
